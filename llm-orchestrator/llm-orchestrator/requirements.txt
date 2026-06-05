@@ -1,0 +1,15 @@
+# LLM Orchestrator — Python dependencies
+#
+# This project intentionally uses ONLY Python stdlib for everything
+# except the LLM API calls. No pip packages are required.
+#
+# Python >= 3.9 is required.
+#
+# If you want to use the optional .env loader, install:
+#   pip install python-dotenv
+# and uncomment the dotenv lines in main.py (they're marked).
+#
+# Groq SDK for LLM calls (required)
+#   pip install groq
+#
+# That's it.

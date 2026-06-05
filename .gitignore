@@ -1,0 +1,19 @@
+# Ignore local environment configuration
+.env
+.env.local
+.env.*
+
+# Ignore local virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Ignore Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
