@@ -1,24 +1,20 @@
 # LLM Orchestrator
 
 A lightweight, fully grounded research assistant that coordinates multi-step
-web research and produces cited, traceable answers — powered by an LLM of your
-choice and public web sources.
+web research and produces cited, traceable answers — powered by a Groq LLM (such as LLaMA 3.1 or LLaMA 3.3) and public web sources.
 
-Zero external Python dependencies beyond Python 3.9+.
+Zero complex dependencies; designed to be fast, accurate, and completely transparent.
 
 ---
 
 ## Quick start (single command)
 
 ```bash
-# Anthropic (default)
-export ANTHROPIC_API_KEY=sk-ant-...
-python main.py "What are the environmental impacts of lithium mining?"
+# Set your Groq API key
+export GROQ_API_KEY=gsk_...
 
-# OpenAI
-export LLM_PROVIDER=openai
-export OPENAI_API_KEY=sk-...
-python main.py "What are the environmental impacts of lithium mining?"
+# Run a query
+python main.py "What are the health benefits of drinking green tea?"
 ```
 
 ---
@@ -30,35 +26,31 @@ python main.py "What are the environmental impacts of lithium mining?"
 | Requirement | Version |
 |---|---|
 | Python | ≥ 3.9 |
-| pip packages | **none** — stdlib only |
-| LLM API key | Anthropic **or** OpenAI |
+| pip packages | `groq`, `python-dotenv` |
+| LLM API key | Groq API Key |
 
-### 1. Clone and enter the project
+### 1. Enter the project and install requirements
+
+Ensure you are inside the project directory and have your virtual environment active, then install the dependencies:
 
 ```bash
-git clone <repo-url>
-cd llm-orchestrator
+pip install -r requirements.txt
 ```
 
 ### 2. Set environment variables
 
+Create a `.env` file in the root directory:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+# Optional: override default model name
+GROQ_MODEL=llama-3.1-8b-instant
+```
+
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | if using Anthropic | — | Your Anthropic API key |
-| `OPENAI_API_KEY` | if using OpenAI | — | Your OpenAI API key |
-| `LLM_PROVIDER` | no | `anthropic` | `anthropic` or `openai` |
-| `LLM_MODEL` | no | see below | Model name override |
-
-Default models:
-- Anthropic: `claude-3-5-haiku-20241022`
-- OpenAI: `gpt-4o-mini`
-
-You can use a `.env` file if you add `python-dotenv` (optional — see below).
-
-### 3. No pip install needed
-
-The project uses **only the Python standard library** (`urllib`, `re`, `json`,
-`concurrent.futures`, `dataclasses`, `math`). Just run it.
+| `GROQ_API_KEY` | **Yes** | — | Your Groq API key |
+| `GROQ_MODEL` | No | `llama-3.3-70b-versatile` | Model name override (e.g. `llama-3.1-8b-instant`) |
 
 ---
 
@@ -93,16 +85,15 @@ python main.py --help
 ## Example invocation
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
 python main.py "What caused the 2023 banking crisis and which banks failed?"
 ```
 
 ### Expected shape of output
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+------------------------------------------------------------------------
   LLM Orchestrator  —  What caused the 2023 banking crisis and which ba…
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+------------------------------------------------------------------------
 
 Answer
 
@@ -155,35 +146,6 @@ Sources used in answer (3)
 Completed in 9.1s
 ```
 
-### JSON output shape
-
-```json
-{
-  "query": "What caused the 2023 banking crisis …",
-  "answer": "## The 2023 Banking Crisis\n\n…",
-  "confidence": "high",
-  "caveats": [],
-  "sources": [
-    {
-      "title": "Reuters — SVB collapse explained",
-      "url": "https://reuters.com/…",
-      "snippet": "Silicon Valley Bank collapsed after …",
-      "used_in_synthesis": true,
-      "retrieved": true
-    }
-  ],
-  "trace": [
-    { "step": "plan",     "status": "ok", "elapsed_s": 0.82, "inputs": {…}, "outputs": {…}, "note": "" },
-    { "step": "search",   "status": "ok", "elapsed_s": 1.43, … },
-    { "step": "scrape",   "status": "ok", "elapsed_s": 3.11, … },
-    { "step": "retrieve", "status": "ok", "elapsed_s": 0.01, … },
-    { "step": "synthesise","status": "ok","elapsed_s": 2.94, … },
-    { "step": "quality_check","status":"ok","elapsed_s": 0.71, … }
-  ],
-  "elapsed_s": 9.12
-}
-```
-
 ---
 
 ## Architecture
@@ -216,9 +178,9 @@ main.py
 |---|---|
 | `main.py` | CLI parsing, output formatting |
 | `orchestrator.py` | Pipeline logic, step coordination |
-| `llm_client.py` | Thin LLM API wrapper (Anthropic / OpenAI) |
+| `llm_client.py` | Thin LLM API wrapper (Groq SDK) |
 | `tracer.py` | Step timing and audit trail |
-| `tools/search.py` | DuckDuckGo HTML search (no API key) |
+| `tools/search.py` | DuckDuckGo HTML search (Edge User-Agent / CAPTCHA bypass) |
 | `tools/scraper.py` | HTTP fetch + HTML → plain text |
 | `tools/retriever.py` | TF-IDF chunk store (RAG) |
 
@@ -242,43 +204,12 @@ this as `low` confidence with specific caveats.
 
 ---
 
-## Optional: `.env` file support
-
-Install `python-dotenv`:
-
-```bash
-pip install python-dotenv
-```
-
-Then add to the top of `main.py`:
-
-```python
-from dotenv import load_dotenv
-load_dotenv()
-```
-
-Create `.env`:
-
-```
-ANTHROPIC_API_KEY=sk-ant-...
-LLM_PROVIDER=anthropic
-```
-
----
-
 ## Design notes
 
-**Why no dependencies?** The assignment asks for Python and says "runnable
-locally". Requiring `pip install` steps is friction. Everything here — HTTP,
-HTML parsing, TF-IDF, JSON — is stdlib.
+**Why no complex dependencies?** The orchestrator is designed to run locally. Everything except LLM client API calls — HTTP, HTML parsing, TF-IDF, JSON — is powered by the Python standard library.
 
-**Why DuckDuckGo?** Free, no API key, reasonable quality. The search module
-is a single file and can be swapped for any other provider.
+**Why DuckDuckGo?** Free, no API key, reasonable quality.
 
-**Why TF-IDF instead of embeddings?** Embeddings need a model or an API call.
-TF-IDF is instant, deterministic, and good enough for selecting the most
-query-relevant chunks from a small in-session store.
+**Why TF-IDF instead of embeddings?** Embeddings need an embedding model or API call. TF-IDF is instant, local, deterministic, and highly effective for selecting query-relevant chunks from a small in-session store.
 
-**Parallelism:** Searches and page fetches run in `ThreadPoolExecutor` pools.
-The LLM calls (plan → synthesise → quality) are sequential because each
-depends on the previous step.
+**Parallelism:** Searches and page fetches run in `ThreadPoolExecutor` pools. The LLM calls (plan → synthesise → quality) are sequential because each depends on the outputs of the previous step.
