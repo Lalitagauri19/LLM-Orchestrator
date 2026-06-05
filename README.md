@@ -5,6 +5,8 @@ web research and produces cited, traceable answers — powered by a Groq LLM (su
 
 Zero complex dependencies; designed to be fast, accurate, and completely transparent.
 
+![LLM Orchestrator Execution Demo](assets/demo.png)
+
 ---
 
 ## Quick start (single command)
